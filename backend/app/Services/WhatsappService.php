@@ -14,7 +14,7 @@ use RuntimeException;
  */
 class WhatsappService
 {
-    private const API_BASE = 'https://graph.facebook.com/v20.0';
+    private const API_BASE = 'https://graph.facebook.com/v25.0';
 
     /**
      * Processa uma "mensagem recebida" do payload de webhook: cria/atualiza o

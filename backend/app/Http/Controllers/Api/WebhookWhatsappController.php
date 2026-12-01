@@ -31,7 +31,11 @@ class WebhookWhatsappController extends Controller
 
     public function receber(Request $request, WhatsappService $whatsapp): Response
     {
-        Log::info('Webhook WhatsApp recebido.', ['payload' => $request->all()]);
+        if (! $this->assinaturaValida($request)) {
+            Log::warning('Webhook WhatsApp recusado: assinatura inválida.');
+
+            return response('Assinatura inválida.', 403);
+        }
 
         $entradas = $request->input('entry', []);
 
@@ -51,5 +55,18 @@ class WebhookWhatsappController extends Controller
         }
 
         return response('ok', 200);
+    }
+
+    /** Confere se a chamada veio da Meta: HMAC-SHA256 do corpo bruto com a chave secreta do app. */
+    private function assinaturaValida(Request $request): bool
+    {
+        $segredo = config('whatsapp.app_secret');
+        $assinatura = (string) $request->header('X-Hub-Signature-256');
+
+        if (! $segredo || ! str_starts_with($assinatura, 'sha256=')) {
+            return false;
+        }
+
+        return hash_equals('sha256='.hash_hmac('sha256', $request->getContent(), $segredo), $assinatura);
     }
 }
